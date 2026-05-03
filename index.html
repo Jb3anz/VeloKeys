@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>can you type</title>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+</head>
+<body>
+
+  <div class="container">
+
+    <header>
+      <div class="logo">
+        <span class="cyt-can">can </span><span class="cyt-you">you </span><span class="cyt-type">type</span>
+      </div>
+      <div class="header-right">
+        <div class="streak-badge" id="streak-badge">🔥 <span id="streak-count">0</span> streak</div>
+        <div class="header-stats">
+          <div class="stat-pill">best <strong id="best-wpm">—</strong></div>
+          <div class="stat-pill">tests <strong id="test-count">0</strong></div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Controls — single unified toolbar -->
+    <div class="toolbar">
+
+      <div class="toolbar-left">
+        <!-- Mode -->
+        <div class="pill-group" id="mode-group">
+          <button data-mode="time" class="active">time</button>
+          <button data-mode="words">words</button>
+          <button data-mode="quote">quote</button>
+        </div>
+        <div class="ctrl-divider"></div>
+        <!-- Difficulty -->
+        <div class="pill-group" id="diff-group">
+          <button data-diff="easy">easy</button>
+          <button data-diff="medium" class="active">med</button>
+          <button data-diff="hard">hard</button>
+        </div>
+        <div class="ctrl-divider"></div>
+        <!-- Time / word count options -->
+        <div class="pill-group" id="time-options">
+          <button data-time="15">15s</button>
+          <button data-time="30">30s</button>
+          <button data-time="60" class="active">60s</button>
+          <button data-time="120">120s</button>
+        </div>
+        <div class="pill-group hidden" id="word-options">
+          <button data-words="25">25</button>
+          <button data-words="50" class="active">50</button>
+          <button data-words="100">100</button>
+        </div>
+      </div>
+
+      <div class="toolbar-right">
+        <!-- Animation theme -->
+        <div class="pill-group" id="anim-group">
+          <button data-anim="car" class="active" title="Race track">🚗</button>
+          <button data-anim="water" title="Water glass">💧</button>
+          <button data-anim="rocket" title="Rocket">🚀</button>
+        </div>
+        <!-- Restart shortcut hint -->
+        <span class="kbd-hint"><kbd>tab</kbd> + <kbd>enter</kbd> to restart</span>
+      </div>
+
+    </div>
+
+    <!-- Caps-lock warning -->
+    <div id="caps-warn">⚠ caps lock is on</div>
+
+    <!-- Timer + live stats inline -->
+    <div class="hud">
+      <div class="hud-timer"><div id="timer">60</div></div>
+      <div class="hud-stats">
+        <div class="hud-stat"><span id="wpm">0</span><em>wpm</em></div>
+        <div class="hud-divider"></div>
+        <div class="hud-stat"><span id="accuracy">100</span><em>% acc</em></div>
+        <div class="hud-divider"></div>
+        <div class="hud-stat"><span id="errors">0</span><em>err</em></div>
+      </div>
+    </div>
+
+    <!-- Car animation strip (only visible in car mode) -->
+    <div class="race-wrap" id="race-wrap">
+      <canvas id="race-canvas" class="race-canvas"></canvas>
+    </div>
+
+    <!-- Text display -->
+    <div id="text-display" class="text-display"></div>
+
+    <!-- Input -->
+    <textarea
+      id="input"
+      class="input-area"
+      spellcheck="false"
+      autocomplete="off"
+      autocorrect="off"
+      autocapitalize="off"
+      placeholder="start typing to begin…"
+    ></textarea>
+
+    <!-- Actions -->
+    <div class="actions">
+      <button onclick="restartTest()" class="btn btn-primary">↺ restart</button>
+      <button onclick="showHistory()" class="btn btn-ghost">📊 history</button>
+    </div>
+
+  </div><!-- /container -->
+
+
+  <!-- ══ Results modal ══ -->
+  <div class="modal-overlay" id="results-modal">
+    <div class="modal-box">
+      <div class="results-eyebrow">// test complete</div>
+      <div class="new-best" id="new-best-badge">✦ new personal best!</div>
+      <div class="final-stats">
+        <div class="big-stat">
+          <span class="big-stat-label">wpm</span>
+          <span class="big-stat-value" id="final-wpm">0</span>
+          <span class="big-stat-unit">words/min</span>
+        </div>
+        <div class="big-stat">
+          <span class="big-stat-label">acc</span>
+          <span class="big-stat-value" id="final-acc">100</span>
+          <span class="big-stat-unit">percent</span>
+        </div>
+        <div class="big-stat">
+          <span class="big-stat-label">errs</span>
+          <span class="big-stat-value" id="final-errors">0</span>
+          <span class="big-stat-unit">keystrokes</span>
+        </div>
+        <div class="big-stat" id="consistency-wrap">
+          <span class="big-stat-label">con</span>
+          <span class="big-stat-value" id="final-consistency">—</span>
+          <span class="big-stat-unit">percent</span>
+        </div>
+      </div>
+      <div class="acc-bar-wrap">
+        <div class="acc-bar-label">
+          <span>accuracy</span><span id="acc-bar-pct">100%</span>
+        </div>
+        <div class="acc-bar-bg">
+          <div class="acc-bar-fill" id="acc-bar" style="width:100%"></div>
+        </div>
+      </div>
+      <div class="result-actions">
+        <button onclick="restartTest()" class="btn btn-primary">↺ try again</button>
+        <button onclick="openHistoryFromResults()" class="btn btn-ghost">📊 history</button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ══ History modal ══ -->
+  <div class="modal-overlay" id="history-modal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h2>// your progress</h2>
+        <button onclick="closeHistory()" class="btn btn-ghost close-btn">✕ close</button>
+      </div>
+      <canvas id="wpmChart" height="80"></canvas>
+      <div id="history-list"></div>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
